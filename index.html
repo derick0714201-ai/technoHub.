@@ -1,0 +1,272 @@
+index.html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechnoHub Admin Pro | 2026</title>
+    <style>
+        :root {
+            --primary: #0046be; --accent: #ff6b00; --dark: #0f172a;
+            --light: #f8fafc; --white: #ffffff; --error: #ef4444;
+            --card-bg: #ffffff; --text: #0f172a; --nav-bg: rgba(255,255,255,0.8);
+        }
+
+        [data-theme="dark"] {
+            --light: #020617; --white: #1e293b; --card-bg: #1e293b;
+            --text: #f1f5f9; --nav-bg: rgba(15, 23, 42, 0.8);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--light); color: var(--text); min-height: 100vh; transition: 0.3s; }
+
+        /* --- ACCESO --- */
+        #auth-screen {
+            position: fixed; inset: 0; z-index: 9999;
+            background: radial-gradient(circle at 50% 50%, #1e293b, #020617);
+            display: flex; justify-content: center; align-items: center;
+        }
+        .auth-card { background: white; padding: 40px; border-radius: 28px; width: 90%; max-width: 400px; text-align: center; color: #020617; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; background: white; }
+
+        .btn { padding: 12px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; transition: 0.3s; }
+        .btn-main { background: var(--primary); color: white; width: 100%; }
+        .btn-accent { background: var(--accent); color: white; width: 100%; }
+        .btn-del { background: var(--error); color: white; padding: 5px 10px; font-size: 12px; }
+
+        /* --- INTERFAZ --- */
+        #app-content { display: none; }
+        header { background: var(--nav-bg); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 1000; height: 80px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; border-bottom: 1px solid rgba(128,128,128,0.1); }
+        
+        .nav-list { display: flex; list-style: none; gap: 10px; align-items: center; }
+        .nav-item { padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.3s; font-size: 14px; }
+        .nav-item.active { background: var(--primary); color: white; }
+
+        /* PRODUCTOS */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 25px; padding: 20px 0; }
+        .card { background: var(--card-bg); border-radius: 20px; overflow: hidden; border: 1px solid rgba(128,128,128,0.1); transition: 0.3s; display: flex; flex-direction: column; }
+        .card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        .card img { width: 100%; height: 220px; object-fit: cover; background: #eee; }
+        .card-body { padding: 20px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .price { font-size: 24px; font-weight: 800; color: var(--primary); margin: 10px 0; }
+
+        /* GESTIÓN */
+        .admin-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .admin-panel { background: var(--white); padding: 25px; border-radius: 20px; border: 1px solid rgba(128,128,128,0.2); }
+        .inventory-list { background: var(--white); padding: 20px; border-radius: 20px; max-height: 500px; overflow-y: auto; }
+        .inv-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; font-size: 14px; }
+
+        /* CARRITO */
+        #cart-sidebar { position: fixed; right: -450px; top: 0; width: 400px; height: 100%; background: var(--white); z-index: 2000; padding: 30px; transition: 0.5s; box-shadow: -10px 0 50px rgba(0,0,0,0.3); overflow-y: auto; }
+        #cart-sidebar.open { right: 0; }
+
+        .hidden { display: none; }
+        .section { display: none; padding: 40px 5%; max-width: 1200px; margin: auto; }
+        .section.active { display: block; }
+        
+        @media (max-width: 800px) { .admin-container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div id="auth-screen">
+        <div class="auth-card" id="box-login">
+            <h1 style="color:var(--primary)">TechnoHub</h1>
+            <input type="email" id="in-mail" placeholder="Email">
+            <input type="password" id="in-pass" placeholder="Contraseña">
+            <button class="btn btn-main" onclick="handler.login()">ACCEDER</button>
+            <p onclick="handler.view('reg')" style="margin-top:20px; font-size:12px; cursor:pointer">¿Eres nuevo? <b>Regístrate aquí</b></p>
+        </div>
+        <div class="auth-card hidden" id="box-reg">
+            <h2>Registro Admin</h2>
+            <input type="text" id="reg-name" placeholder="Nombre">
+            <input type="email" id="reg-mail" placeholder="Email">
+            <input type="password" id="reg-pass" placeholder="Contraseña">
+            <button class="btn btn-accent" onclick="handler.register()">CREAR CUENTA</button>
+            <p onclick="handler.view('login')" style="margin-top:20px; font-size:12px; cursor:pointer">Volver</p>
+        </div>
+    </div>
+
+    <div id="app-content">
+        <header>
+            <div style="font-weight:900; font-size:22px; color:var(--primary)">TECHNO HUB</div>
+            <nav>
+                <ul class="nav-list">
+                    <li class="nav-item active" onclick="handler.nav('home', this)">Tienda</li>
+                    <li class="nav-item" onclick="handler.nav('admin', this)">⚙️ Gestión</li>
+                    <li class="nav-item" onclick="handler.nav('profile', this)">👤</li>
+                    <li onclick="handler.toggleTheme()" style="cursor:pointer; font-size: 18px;">🌓</li>
+                    <li class="nav-item" style="background:var(--accent); color:white" onclick="handler.cartToggle()">🛒 <span id="c-count">0</span></li>
+                </ul>
+            </nav>
+        </header>
+
+        <section id="home" class="section active">
+            <div class="grid" id="grid-home"></div>
+        </section>
+
+        <section id="admin" class="section">
+            <div class="admin-container">
+                <div class="admin-panel">
+                    <h3>➕ Nuevo Producto</h3><br>
+                    <input type="text" id="p-name" placeholder="Nombre del equipo">
+                    <input type="number" id="p-price" placeholder="Precio (USD)">
+                    <label style="font-size:12px">Foto del dispositivo:</label>
+                    <input type="file" id="p-img" accept="image/*">
+                    <button class="btn btn-accent" onclick="handler.addProduct()">GUARDAR PRODUCTO</button>
+                </div>
+
+                <div class="inventory-list">
+                    <h3>📦 Inventario Actual</h3><br>
+                    <div id="inv-items-container"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="profile" class="section">
+            <div class="card" style="max-width:400px; margin:auto; text-align:center; padding:30px">
+                <h2 id="u-name">Usuario</h2>
+                <p id="u-mail" style="opacity:0.6"></p><br>
+                <button class="btn btn-main" style="background:var(--error)" onclick="handler.logout()">CERRAR SESIÓN</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="cart-sidebar">
+        <h2>Carrito</h2><hr><br>
+        <div id="cart-items"></div>
+        <div style="margin-top:30px">
+            <h3>Total: <span id="total-val">$0</span></h3><br>
+            <button class="btn btn-main" onclick="handler.checkout()">FINALIZAR COMPRA</button>
+        </div>
+    </div>
+
+    <script>
+        const handler = {
+            initialDb: [
+                { id: 1, name: "iPhone 17 Pro Max", price: 1499, img: "https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=400" },
+                { id: 2, name: "Samsung S25 Ultra", price: 1299, img: "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=400" }
+            ],
+            cart: [],
+
+            init: () => {
+                const theme = localStorage.getItem('theme') || 'light';
+                document.body.setAttribute('data-theme', theme);
+                if(!localStorage.getItem('inventory')) localStorage.setItem('inventory', JSON.stringify(handler.initialDb));
+                const session = JSON.parse(localStorage.getItem('active_session'));
+                if(session) handler.launch(session);
+            },
+
+            toggleTheme: () => {
+                const current = document.body.getAttribute('data-theme');
+                const next = current === 'light' ? 'dark' : 'light';
+                document.body.setAttribute('data-theme', next);
+                localStorage.setItem('theme', next);
+            },
+
+            view: (m) => {
+                document.getElementById('box-login').classList.toggle('hidden', m === 'reg');
+                document.getElementById('box-reg').classList.toggle('hidden', m === 'login');
+            },
+
+            register: () => {
+                const n = document.getElementById('reg-name').value, e = document.getElementById('reg-mail').value, p = document.getElementById('reg-pass').value;
+                if(n && e && p) { localStorage.setItem('user_data', JSON.stringify({n, e, p})); alert("Admin Registrado"); handler.view('login'); }
+            },
+
+            login: () => {
+                const e = document.getElementById('in-mail').value, p = document.getElementById('in-pass').value, saved = JSON.parse(localStorage.getItem('user_data'));
+                if(saved && e === saved.e && p === saved.p) { localStorage.setItem('active_session', JSON.stringify(saved)); handler.launch(saved); }
+                else alert("Error de credenciales");
+            },
+
+            launch: (user) => {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-content').style.display = 'block';
+                document.getElementById('u-name').innerText = user.n;
+                document.getElementById('u-mail').innerText = user.e;
+                handler.render();
+            },
+
+            render: () => {
+                const products = JSON.parse(localStorage.getItem('inventory'));
+                
+                // Render Tienda
+                document.getElementById('grid-home').innerHTML = products.map(p => `
+                    <div class="card">
+                        <img src="${p.img}" alt="${p.name}">
+                        <div class="card-body">
+                            <h3>${p.name}</h3>
+                            <div class="price">$${p.price}</div>
+                            <button class="btn btn-main" onclick="handler.addToCart(${p.id})">Añadir</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Render Lista Gestión
+                document.getElementById('inv-items-container').innerHTML = products.map(p => `
+                    <div class="inv-item">
+                        <span>${p.name} ($${p.price})</span>
+                        <button class="btn-del" onclick="handler.deleteProduct(${p.id})">Eliminar</button>
+                    </div>
+                `).join('');
+            },
+
+            addProduct: () => {
+                const name = document.getElementById('p-name').value, price = document.getElementById('p-price').value, imgInput = document.getElementById('p-img');
+                if(!name || !price || !imgInput.files[0]) return alert("Completa todos los campos");
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const inv = JSON.parse(localStorage.getItem('inventory'));
+                    inv.push({ id: Date.now(), name, price: parseInt(price), img: e.target.result });
+                    localStorage.setItem('inventory', JSON.stringify(inv));
+                    handler.render();
+                    alert("Producto guardado");
+                };
+                reader.readAsDataURL(imgInput.files[0]);
+            },
+
+            deleteProduct: (id) => {
+                if(confirm("¿Seguro que quieres eliminar este producto?")) {
+                    let inv = JSON.parse(localStorage.getItem('inventory'));
+                    inv = inv.filter(p => p.id !== id);
+                    localStorage.setItem('inventory', JSON.stringify(inv));
+                    handler.render();
+                }
+            },
+
+            nav: (id, el) => {
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.querySelectorAll('.nav-item').forEach(l => l.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+                if(el) el.classList.add('active');
+            },
+
+            addToCart: (id) => {
+                const inv = JSON.parse(localStorage.getItem('inventory'));
+                handler.cart.push(inv.find(x => x.id === id));
+                handler.updateCart();
+            },
+
+            updateCart: () => {
+                document.getElementById('c-count').innerText = handler.cart.length;
+                let t = 0;
+                document.getElementById('cart-items').innerHTML = handler.cart.map((item, idx) => {
+                    t += item.price;
+                    return `<div style="display:flex; justify-content:space-between; margin-bottom:10px">
+                        <span>${item.name}</span><b>$${item.price}</b>
+                    </div>`;
+                }).join('');
+                document.getElementById('total-val').innerText = '$' + t;
+            },
+
+            cartToggle: () => document.getElementById('cart-sidebar').classList.toggle('open'),
+            checkout: () => { alert("¡Venta Realizada!"); handler.cart = []; handler.updateCart(); handler.cartToggle(); },
+            logout: () => { localStorage.removeItem('active_session'); location.reload(); }
+        };
+
+        window.onload = handler.init;
+    </script>
+</body>
+</html>
